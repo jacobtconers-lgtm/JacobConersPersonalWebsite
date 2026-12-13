@@ -4,10 +4,10 @@ const sky = skyCanvas.getContext("2d");
 const SKY_SCALE = 3;   // CHANGED from 6: sharper sky so clouds keep their shape
 
 // ===== Cloud settings =====
-const CLOUD_COUNT = 13;        // big, close clouds
-const FAR_CLOUD_COUNT = 10;    // smaller, faded clouds further away
+const CLOUD_COUNT = 50;        // big, close clouds
+const FAR_CLOUD_COUNT = 25;    // smaller, faded clouds further away
 const CLOUD_SPEED = 1;        // try 20 to test movement, then set back to 1
-const TOP_CLOUD_COUNT = 8;    // NEW: huge clouds hanging in from above the screen
+const TOP_CLOUD_COUNT = 75;    // NEW: huge clouds hanging in from above the screen
 
 // Helper: random number between a and b
 function rand(a, b) {
@@ -244,6 +244,8 @@ function frame(now) {
 // ===== Step 4: the rain canvas =====
 const rainCanvas = document.getElementById("rain");
 const ctx = rainCanvas.getContext("2d");
+const TOP_DROPS_PER_SECOND = 0.6;   // NEW: runs entering from above, per 1000px of width
+let topTimer = 0;   // NEW
 let W = 0;   // screen width in CSS pixels
 let H = 0;   // screen height in CSS pixels
 
@@ -315,25 +317,20 @@ function clamp(v, lo, hi) {
   return Math.max(lo, Math.min(hi, v));
 }
 
-// CHANGED: trace this drop's own outline around (0, 0).
+// Trace a drop's outline around (0, 0) on canvas context g.
 // Returns the bounding box so refraction + shading can fill it exactly.
-function dropPath(d, r, s) {
+function dropPath(g, d, r, s) {
   let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
 
   const p = d.shape.map(pt => {
-    // 1. Smooth out the wobbles as the drop speeds up
-    const blend = 1 - 0.75 * s;
+    const blend = 1 - 0.75 * s;                      // smooth out wobbles at speed
     let x = pt.cx + (pt.x - pt.cx) * blend;
     let y = pt.cy + (pt.y - pt.cy) * blend;
-
-    // 2. Teardrop: stretch the top half up into a tail and pinch it inward
-    if (y < 0) {
+    if (y < 0) {                                     // teardrop tail
       x *= 1 - 0.85 * s * Math.min(1, -y);
       y *= 1 + 1.4 * s;
     }
-    x *= 1 - 0.12 * s;    // fast drops get a little narrower
-
-    // 3. Scale to real size and track the bounding box
+    x *= 1 - 0.12 * s;
     x *= r;
     y *= r;
     if (x < minX) minX = x;
@@ -343,127 +340,162 @@ function dropPath(d, r, s) {
     return { x, y };
   });
 
-  // 4. Draw a smooth closed curve through the points
-  //    (curve to the midpoint between each pair = no sharp corners)
   const n = p.length;
-  ctx.beginPath();
-  ctx.moveTo((p[n - 1].x + p[0].x) / 2, (p[n - 1].y + p[0].y) / 2);
+  g.beginPath();
+  g.moveTo((p[n - 1].x + p[0].x) / 2, (p[n - 1].y + p[0].y) / 2);
   for (let i = 0; i < n; i++) {
     const a = p[i];
     const b = p[(i + 1) % n];
-    ctx.quadraticCurveTo(a.x, a.y, (a.x + b.x) / 2, (a.y + b.y) / 2);
+    g.quadraticCurveTo(a.x, a.y, (a.x + b.x) / 2, (a.y + b.y) / 2);
   }
-  ctx.closePath();
+  g.closePath();
 
   return { x: minX, y: minY, w: maxX - minX, h: maxY - minY };
 }
 
 function drawDrop(d) {
   const r = d.r;
-  const s = d.stretch || 0;
 
+  // Small drops: stamp a pre-drawn irregular sprite (fast)
+  if (r <= DETAIL_RADIUS) {
+    const sprite = smallDropSprites[d.variant];
+    const w = r * SMALL_SPRITE_SCALE * d.aspect;
+    const h = r * SMALL_SPRITE_SCALE / d.aspect;
+    ctx.drawImage(sprite, d.x - w / 2, d.y - h / 2, w, h);
+    return;
+  }
+
+  // Big drops: full shape + live refraction
+  const s = d.stretch || 0;
   ctx.save();
   ctx.translate(d.x, d.y);
   ctx.rotate(d.tilt || 0);
 
-  if (r > 2) {
-    const box = dropPath(d, r, s);
-    ctx.save();
-    ctx.clip();
+  const box = dropPath(ctx, d, r, s);
+  ctx.save();
+  ctx.clip();
 
-    // Refraction: flipped sky patch, filling this drop's exact box
-    const view = r * REFRACTION;
-    const sw = Math.min((view * 2) / SKY_SCALE, skyCanvas.width);
-    const sh = Math.min((view * 2) / SKY_SCALE, skyCanvas.height);
-    const sx = clamp((d.x - view) / SKY_SCALE, 0, skyCanvas.width - sw);
-    const sy = clamp((d.y - view) / SKY_SCALE, 0, skyCanvas.height - sh);
-    ctx.save();
-    ctx.scale(1, -1);
-    ctx.drawImage(skyCanvas, sx, sy, sw, sh, box.x, -(box.y + box.h), box.w, box.h);
-    ctx.restore();
+  const view = r * REFRACTION;
+  const sw = Math.min((view * 2) / SKY_SCALE, skyCanvas.width);
+  const sh = Math.min((view * 2) / SKY_SCALE, skyCanvas.height);
+  const sx = clamp((d.x - view) / SKY_SCALE, 0, skyCanvas.width - sw);
+  const sy = clamp((d.y - view) / SKY_SCALE, 0, skyCanvas.height - sh);
+  ctx.save();
+  ctx.scale(1, -1);
+  ctx.drawImage(skyCanvas, sx, sy, sw, sh, box.x, -(box.y + box.h), box.w, box.h);
+  ctx.restore();
 
-    // Shading stretched to the drop's shape
-    ctx.drawImage(dropSprite, box.x, box.y, box.w, box.h);
-    ctx.restore();   // remove clip
+  ctx.drawImage(dropSprite, box.x, box.y, box.w, box.h);
+  ctx.restore();
 
-    // Faint edge on every drop, stronger when stretched
-    ctx.lineWidth = Math.max(0.6, r * 0.08);
-    ctx.strokeStyle = `rgba(20,25,30,${(0.12 + 0.2 * s).toFixed(2)})`;
-    ctx.stroke();
-  } else {
-    ctx.drawImage(dropSprite, -r, -r, r * 2, r * 2);
-  }
+  ctx.lineWidth = Math.max(0.6, r * 0.08);
+  ctx.strokeStyle = `rgba(20,25,30,${(0.12 + 0.2 * s).toFixed(2)})`;
+  ctx.stroke();
 
   ctx.restore();
 }
 
-// ===== Step 6 + 7: rain over time, sliding drops =====
+// ===== Rain: drops stay until merged or swept away =====
 const DROPS_PER_SECOND = 14;    // new drops per second, per megapixel of screen
-const MAX_DROPS = 360;          // performance cap
-const MIN_RADIUS = 1.2;
-const MAX_RADIUS = 11;
-const MAX_MERGED_RADIUS = 16;   // merged drops never grow past this
-const SLIDE_RADIUS = 7.5;       // NEW: drops bigger than this can start sliding
+const MAX_DROPS = 2500;         // safety cap: past this, new rain merges into existing drops
+const MIN_RADIUS = 0.9;          // was 1.2
+const MAX_RADIUS = 7;            // was 11
+const MAX_MERGED_RADIUS = 11;    // was 16
+const SLIDE_RADIUS = 5.5;        // was 7.5
+const DETAIL_RADIUS = 3.5;      // NEW: drops this size or smaller use the fast sprite
 
 let drops = [];
 let spawnTimer = 0;
-// NEW: give each drop its own irregular outline.
-// Stored at "unit size" (radius 1) once, then scaled when drawn.
+
+// Each drop gets its own irregular outline
 const SHAPE_POINTS = 24;
 
-function makeShape() {
-  // Random strength + rotation for each "wobble" wave
-  const a2 = rand(0.03, 0.12), p2 = rand(0, Math.PI * 2); // oval  (never 0 = never a perfect circle)
+function makeShape(irregular = 1.3) {
+  const a2 = rand(0.03, 0.12), p2 = rand(0, Math.PI * 2); // oval
   const a3 = rand(0, 0.07),    p3 = rand(0, Math.PI * 2); // triangular lumps
   const a4 = rand(0, 0.13),    p4 = rand(0, Math.PI * 2); // squareness
   const a5 = rand(0, 0.04),    p5 = rand(0, Math.PI * 2); // small bumps
   const sag = rand(0.02, 0.08);                            // heavier at the bottom
-
   const pts = [];
   for (let i = 0; i < SHAPE_POINTS; i++) {
-    const t = (i / SHAPE_POINTS) * Math.PI * 2;   // angle around the drop
+    const t = (i / SHAPE_POINTS) * Math.PI * 2;
     const k = 1
       + a2 * Math.cos(2 * t + p2)
       + a3 * Math.cos(3 * t + p3)
       + a4 * Math.cos(4 * t + p4)
       + a5 * Math.cos(5 * t + p5)
-      + sag * Math.sin(t);                        // sin(t) > 0 at the bottom
+      + sag * Math.sin(t);
     pts.push({
-      x: Math.cos(t) * k,  y: Math.sin(t) * k,    // the wobbly point
-      cx: Math.cos(t),     cy: Math.sin(t),       // the perfect-circle point (for smoothing)
+      x: Math.cos(t) * k,  y: Math.sin(t) * k,
+      cx: Math.cos(t),     cy: Math.sin(t),
     });
   }
   return pts;
 }
-// CHANGED: drops now also track sliding info
-function makeDrop(x, y, r, life = rand(25, 70), parent = null) {
+
+// NEW: pre-drawn irregular sprites for small drops.
+// Made once at startup; each small drop picks one at random.
+const SMALL_SPRITE_COUNT = 40;
+const SMALL_SPRITE_SIZE = 40;   // canvas size (room for the wobbles)
+const SMALL_SPRITE_R = 11;      // drop radius inside that canvas
+const SMALL_SPRITE_SCALE = SMALL_SPRITE_SIZE / SMALL_SPRITE_R;
+
+function makeSmallDropSprites() {
+  const list = [];
+  for (let i = 0; i < SMALL_SPRITE_COUNT; i++) {
+    const c = document.createElement("canvas");
+    c.width = SMALL_SPRITE_SIZE;
+    c.height = SMALL_SPRITE_SIZE;
+    const g = c.getContext("2d");
+    g.translate(SMALL_SPRITE_SIZE / 2, SMALL_SPRITE_SIZE / 2);
+
+    const box = dropPath(g, { shape: makeShape(1.7) }, SMALL_SPRITE_R, 0);   // small = extra irregular
+    g.save();
+    g.clip();
+    g.fillStyle = `rgba(215,228,242,${rand(0.2, 0.45).toFixed(2)})`;          // each one a bit different
+    g.fill();
+    g.drawImage(dropSprite, box.x, box.y, box.w, box.h);
+    g.restore();
+    g.lineWidth = 1.2;
+    g.strokeStyle = "rgba(20,25,30,0.15)";
+    g.stroke();
+
+    list.push(c);
+  }
+  return list;
+}
+
+const smallDropSprites = makeSmallDropSprites();
+
+// CHANGED: no more "life" - drops don't evaporate
+function makeDrop(x, y, r, parent = null) {
   return {
     x: x,
     y: y,
     r: r,
-    life: life,             // seconds until it evaporates
     dead: false,
-    sliding: false,         // NEW: is it running down the glass?
-    vy: 0,                  // NEW: downward speed (px per second)
-    trailDist: 0,           // NEW: distance since it last left a bead
-    seed: Math.random() * 1000, // NEW: makes each drop's wobble different
-    parent: parent,         // NEW: which slider left this bead (so it doesn't eat its own trail)
-    stretch: 0,   // NEW: 0 = round, 1 = full teardrop
-    tilt: 0,      // NEW: lean angle (radians)
-    shape: makeShape(),   // NEW: this drop's unique outline
+    sliding: false,
+    vy: 0,
+    trailDist: 0,
+    seed: Math.random() * 1000,
+    parent: parent,
+    stretch: 0,
+    tilt: 0,
+    shape: makeShape(),
+    variant: Math.floor(Math.random() * SMALL_SPRITE_COUNT),  // NEW: which small sprite
+    speedFactor: 1,   // NEW: random per run - some drops are just faster
+    aspect: rand(0.75, 1.3),   // NEW: small drops get stretched wide or tall
   };
 }
 
-// Combine a drop (x, y, r) into target. Area is kept: r = sqrt(r1² + r2²)
 function mergeInto(target, x, y, r) {
   const a1 = target.r * target.r;
   const a2 = r * r;
   target.x = (target.x * a1 + x * a2) / (a1 + a2);
   target.y = (target.y * a1 + y * a2) / (a1 + a2);
   target.r = Math.min(Math.sqrt(a1 + a2), MAX_MERGED_RADIUS);
-  target.life = Math.max(target.life, rand(25, 70));
-  target.parent = null;     // NEW: once merged, it's not a trail bead anymore
-  target.shape = makeShape();   // NEW: merged drop gets a fresh blobby shape
+  target.parent = null;
+  target.shape = makeShape();
 }
 
 function spawnDrop() {
@@ -471,19 +503,50 @@ function spawnDrop() {
   const r = MIN_RADIUS + (MAX_RADIUS - MIN_RADIUS) * t * t;
   const x = rand(0, W);
   const y = rand(0, H);
-  clearMist(x, y, r * 1.3);   // NEW: landing drop clears a spot
+  clearMist(x, y, r * 1.3);
 
+  // Landed on a drop? Merge. Also remember the nearest drop for the cap.
+  let nearest = null;
+  let nearestDist = Infinity;
   for (const other of drops) {
-    if (other.sliding) continue;   // NEW: sliders handle their own collisions
+    if (other.sliding) continue;
     const dx = other.x - x;
     const dy = other.y - y;
+    const dist2 = dx * dx + dy * dy;
     const touchDist = other.r + r;
-    if (dx * dx + dy * dy < touchDist * touchDist) {
+    if (dist2 < touchDist * touchDist) {
       mergeInto(other, x, y, r);
       return;
     }
+    if (dist2 < nearestDist) {
+      nearestDist = dist2;
+      nearest = other;
+    }
+  }
+
+  // NEW: at the cap, feed the nearest drop instead of adding a new one
+  if (drops.length >= MAX_DROPS && nearest) {
+    mergeInto(nearest, x, y, r);
+    return;
   }
   drops.push(makeDrop(x, y, r));
+}
+
+// NEW: how fast can this drop go? Heavier = much faster.
+// (never below 20, so a shrinking drop can't crawl backwards)
+function maxSpeedFor(d) {
+  return Math.max(20, 60 + (d.r - SLIDE_RADIUS) * 70) * d.speedFactor;
+}
+
+// NEW: a heavy drop running in from above the screen, already moving
+function spawnFromAbove() {
+  const r = rand(SLIDE_RADIUS, MAX_MERGED_RADIUS);   // only heavy drops
+  const d = makeDrop(rand(0, W), -r * 2, r);          // starts just above the top edge
+  d.sliding = true;
+  d.speedFactor = rand(0.6, 1.5);
+  d.vy = rand(0.3, 1) * maxSpeedFor(d);               // already partway up to speed
+  d.stretch = Math.min(d.vy / 150, 1);                // already teardrop-shaped
+  drops.push(d);
 }
 
 function spawnRain(dt) {
@@ -493,59 +556,65 @@ function spawnRain(dt) {
     spawnDrop();
     spawnTimer -= 1;
   }
+
+  // NEW: drops running in from above
+  topTimer += TOP_DROPS_PER_SECOND * (W / 1000) * dt;
+  while (topTimer >= 1) {
+    spawnFromAbove();
+    topTimer -= 1;
+  }
 }
 
-// NEW: move one sliding drop
 function updateSlider(d, dt, newDrops) {
-  // Speed: accelerate toward a max speed (bigger drops = faster)
-  const maxSpeed = 40 + (d.r - SLIDE_RADIUS) * 25;
-  d.vy = Math.min(d.vy + 120 * dt, maxSpeed);
+    // Heavier drops accelerate harder and reach higher top speeds
+  const maxSpeed = maxSpeedFor(d);
+  const accel = 60 + d.r * 30;
+  if (d.vy < maxSpeed) {
+    d.vy = Math.min(d.vy + accel * dt, maxSpeed);
+  } else {
+    d.vy += (maxSpeed - d.vy) * Math.min(1, dt * 2);   // a surge fades back down
+  }
 
-  // Stick & stutter: sometimes it catches on the glass and nearly stops
-  if (Math.random() < 1.5 * dt) d.vy *= 0.2;
+  // Volatility 1: catches on the glass (small drops catch more often)
+  if (Math.random() < (2.2 - d.r * 0.12) * dt) d.vy *= rand(0.05, 0.4);
+
+  // Volatility 2: sudden surges as it breaks free
+  if (Math.random() < 0.8 * dt) d.vy = Math.min(d.vy * rand(1.5, 2.5) + 30, maxSpeed * 1.3);
 
   const moved = d.vy * dt;
   d.y += moved;
 
-  // Wobble: drift left/right in a wavy path as it moves down
-    const sideways = Math.cos(d.y * 0.04 + d.seed) * moved * 0.25;
+  const sideways = Math.cos(d.y * 0.04 + d.seed) * moved * 0.25;
   d.x += sideways;
 
-  // NEW: shape follows speed (faster = longer teardrop), eased so it changes smoothly
   const targetStretch = Math.min(d.vy / 150, 1);
   d.stretch += (targetStretch - d.stretch) * Math.min(1, dt * 8);
-
-  // NEW: lean in the direction it's moving, so the tail trails behind
   const targetTilt = moved > 0 ? -Math.atan2(sideways, moved) : 0;
   d.tilt += (targetTilt - d.tilt) * Math.min(1, dt * 8);
-    clearMist(d.x, d.y, d.r * 1.1);   // NEW: wipe a clean path
 
-  // Trail: every so often, leave a tiny bead behind and shrink a bit
+  clearMist(d.x, d.y, d.r * 1.1);
+
   d.trailDist += moved;
   if (d.trailDist > d.r * 1.4) {
     d.trailDist = 0;
     if (Math.random() < 0.8) {
       const beadR = d.r * rand(0.15, 0.32);
       newDrops.push(makeDrop(
-        d.x + rand(-0.2, 0.2) * d.r,   // roughly where it was
-        d.y - d.r * rand(0.9, 1.3),    // just above it
+        d.x + rand(-0.2, 0.2) * d.r,
+        d.y - d.r * rand(0.9, 1.3),
         beadR,
-        rand(4, 14),                   // beads dry up fast
-        d                              // remember who left it
+        d                               // CHANGED: no life argument anymore
       ));
-      // lose a little water to the bead
       d.r = Math.sqrt(Math.max(d.r * d.r - beadR * beadR * 0.6, 1));
     }
   }
 
-  // Swallow any drops in the way
   for (const other of drops) {
     if (other === d || other.dead || other.parent === d) continue;
     const dx = other.x - d.x;
     const dy = other.y - d.y;
     const reach = d.r + other.r * 0.6;
     if (dx * dx + dy * dy < reach * reach) {
-      // two sliders collide: the bigger one wins
       if (other.sliding && other.r > d.r) {
         mergeInto(other, d.x, d.y, d.r);
         d.dead = true;
@@ -556,19 +625,13 @@ function updateSlider(d, dt, newDrops) {
     }
   }
 
-  // Too small to keep going? Stop and become a normal drop again
-  if (d.r < SLIDE_RADIUS * 0.55) {
-    d.sliding = false;
-    d.life = rand(5, 20);
-  }
-
-  // Slid off the bottom of the screen
+  if (d.r < SLIDE_RADIUS * 0.55) d.sliding = false;
   if (d.y - d.r > H) d.dead = true;
 }
 
-// CHANGED: handles both still drops and sliding drops
+// CHANGED: no evaporation, no fading
 function updateDrops(dt) {
-  const newDrops = [];   // trail beads get collected here, added after the loop
+  const newDrops = [];
 
   for (const d of drops) {
     if (d.dead) continue;
@@ -578,45 +641,33 @@ function updateDrops(dt) {
       continue;
     }
 
-    // Still drop: evaporate slowly
-    // NEW: a drop that stopped sliding relaxes back to round
+    // still drop: relax back to round
     d.stretch += (0 - d.stretch) * Math.min(1, dt * 8);
     d.tilt += (0 - d.tilt) * Math.min(1, dt * 8);
-    d.life -= dt;
-    if (d.life <= 0) {
+
+    // heavy enough? chance to start sliding
+        // NEW: clean up trail beads left above the screen by drops running in from the top
+    if (d.y + d.r < 0) {
       d.dead = true;
       continue;
     }
 
-    // Heavy enough? Random chance each second to start sliding
-    if (d.r > SLIDE_RADIUS && d.life > 3 && Math.random() < 0.6 * dt) {
+    if (d.r > SLIDE_RADIUS && Math.random() < 0.6 * dt) {
       d.sliding = true;
       d.vy = 0;
+      d.speedFactor = rand(0.6, 1.5);   // NEW: this run's personality
     }
   }
 
-  drops.push(...newDrops);
+  if (newDrops.length) drops.push(...newDrops);
   drops = drops.filter(d => !d.dead);
-
-  // Too many? Fade out the oldest STILL drops (never cut off a slider)
-  let excess = drops.length - MAX_DROPS;
-  for (let i = 0; i < drops.length && excess > 0; i++) {
-    if (!drops[i].sliding) {
-      drops[i].life = Math.min(drops[i].life, 1.5);
-      excess--;
-    }
-  }
 }
 
+// CHANGED: no fade-out alpha
 function drawRain() {
   ctx.clearRect(0, 0, W, H);
-    ctx.drawImage(mistCanvas, 0, 0, W, H);   // NEW: mist goes under the drops
-  for (const d of drops) {
-    // CHANGED: only still drops fade out
-    ctx.globalAlpha = (!d.sliding && d.life < 1.5) ? d.life / 1.5 : 1;
-    drawDrop(d);
-  }
-  ctx.globalAlpha = 1;
+  ctx.drawImage(mistCanvas, 0, 0, W, H);
+  for (const d of drops) drawDrop(d);
 }
 // ===== Step 8: mist (micro-droplets on the glass) =====
 const MIST_DENSITY = 1 / 220;   // specks per square pixel at start
@@ -661,14 +712,14 @@ const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").match
 resizeSky();
 resizeRain();
 
-// Start with drops already on the glass
-for (let i = 0; i < MAX_DROPS * 0.7; i++) {
+// Start with a light sprinkle; the glass fills up over time.
+// (reduced-motion users see one still frame, so give them a full window)
+const startDrops = reduceMotion ? 1500 : 60;
+for (let i = 0; i < startDrops; i++) {
   spawnDrop();
 }
 
 if (reduceMotion) {
-  // Draw ONE still frame and never animate
-  for (const d of drops) d.life = Infinity;   // nothing fades
   drawSky();
   drawRain();
   window.addEventListener("resize", () => {
@@ -678,8 +729,6 @@ if (reduceMotion) {
     drawRain();
   });
 } else {
-  // Wait until the user stops resizing before rebuilding
-  // (rebuilding the mist on every pixel of a drag is slow)
   let resizeTimer;
   window.addEventListener("resize", () => {
     clearTimeout(resizeTimer);
