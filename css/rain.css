@@ -1,0 +1,26 @@
+/* The sky canvas fills the whole screen and stays behind everything */
+#sky {
+  position: fixed;        /* doesn't move when you scroll */
+  inset: 0;               /* stretch to all four edges */
+  width: 100%;
+  height: 100%;
+  z-index: 0;             /* bottom layer */
+  pointer-events: none;   /* clicks pass straight through it */
+  filter: blur(10px);      /* out-of-focus look */
+  transform: scale(1.04); /* hides the soft edges the blur creates */
+}
+
+/* Keep page content above the sky */
+main {
+  position: relative;
+  z-index: 1;
+}
+/* Rain canvas: same as the sky, but no blur (the drops are "in focus") */
+#rain {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+}
