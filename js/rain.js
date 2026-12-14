@@ -234,6 +234,9 @@ function frame(now) {
 
   updateClouds(dt);
   drawSky();
+  updateRefraction();  
+  updateFalling(dt);   // NEW
+  drawFalling();       // NEW
   spawnRain(dt);     // NEW
   updateDrops(dt);   // NEW
   refillMist(dt);
@@ -382,7 +385,7 @@ function drawDrop(d) {
   const sy = clamp((d.y - view) / SKY_SCALE, 0, skyCanvas.height - sh);
   ctx.save();
   ctx.scale(1, -1);
-  ctx.drawImage(skyCanvas, sx, sy, sw, sh, box.x, -(box.y + box.h), box.w, box.h);
+  ctx.drawImage(refrCanvas, sx, sy, sw, sh, box.x, -(box.y + box.h), box.w, box.h);
   ctx.restore();
 
   ctx.drawImage(dropSprite, box.x, box.y, box.w, box.h);
@@ -706,11 +709,112 @@ function refillMist(dt) {
     mistTimer %= 1;
   }
 }
+// ===== Landmark (refraction only) =====
+// The landmark itself is an <img> placed with CSS. Drops need to "see" it too,
+// so each frame we combine sky + landmark into one hidden canvas that drops refract.
+const landmarkImg = document.getElementById("landmark");   // null on pages without one
+const refrCanvas = document.createElement("canvas");
+const refr = refrCanvas.getContext("2d");
+
+function updateRefraction() {
+  // keep it the same size as the sky canvas
+  if (refrCanvas.width !== skyCanvas.width || refrCanvas.height !== skyCanvas.height) {
+    refrCanvas.width = skyCanvas.width;
+    refrCanvas.height = skyCanvas.height;
+  }
+  refr.drawImage(skyCanvas, 0, 0);
+
+  if (landmarkImg && landmarkImg.complete && landmarkImg.naturalWidth > 0) {
+    const rect = landmarkImg.getBoundingClientRect();   // where CSS put it on screen
+    refr.drawImage(
+      landmarkImg,
+      rect.left / SKY_SCALE,     // sky-sized canvas, so divide by SKY_SCALE
+      rect.top / SKY_SCALE,
+      rect.width / SKY_SCALE,
+      rect.height / SKY_SCALE
+    );
+  }
+}
+// ===== Falling rain in the background =====
+const fallCanvas = document.getElementById("falling");
+const fall = fallCanvas.getContext("2d");
+
+const FALL_DENSITY = 220;   // streaks per megapixel of screen
+const WIND = 0.12;          // sideways slant (0 = straight down)
+const GUST = 0.05;          // how much the wind sways over time
+
+// Two depths: far streaks are short, slow, faint; near ones long, fast, brighter
+const FALL_LAYERS = [
+  { share: 0.6, speed: [700, 1000],  length: [14, 28], width: 1,   alpha: 0.35 },  // far
+  { share: 0.4, speed: [1100, 1600], length: [30, 60], width: 1.6, alpha: 0.55 },  // near
+];
+
+let streakLayers = [];   // one array of streaks per layer
+let windTime = 0;
+let wind = WIND;
+
+function makeStreak(layer, anywhere) {
+  const s = {
+    x: 0,
+    y: 0,
+    speed: rand(layer.speed[0], layer.speed[1]),
+    len: rand(layer.length[0], layer.length[1]),
+  };
+  placeStreak(s, anywhere);
+  return s;
+}
+
+// anywhere = true:  random spot on screen (used at startup)
+// anywhere = false: just above the top edge (used when recycling)
+function placeStreak(s, anywhere) {
+  s.y = anywhere ? rand(-s.len, H) : -s.len - rand(0, 200);
+  s.x = rand(-WIND * H - 50, W + 50);   // start a bit left so the slant still covers the screen
+}
+
+function resizeFalling() {
+  fallCanvas.width = W;     // 1x resolution is plenty: it's blurred anyway
+  fallCanvas.height = H;
+  const total = FALL_DENSITY * (W * H) / 1000000;
+  streakLayers = FALL_LAYERS.map(layer => {
+    const list = [];
+    const n = Math.round(total * layer.share);
+    for (let i = 0; i < n; i++) list.push(makeStreak(layer, true));
+    return list;
+  });
+}
+
+function updateFalling(dt) {
+  windTime += dt;
+  wind = WIND + Math.sin(windTime * 0.4) * GUST;   // slow gusts
+  for (const list of streakLayers) {
+    for (const s of list) {
+      s.y += s.speed * dt;
+      s.x += s.speed * wind * dt;
+      if (s.y - s.len > H || s.x - s.len > W + 50) placeStreak(s, false);  // recycle
+    }
+  }
+}
+
+function drawFalling() {
+  fall.clearRect(0, 0, W, H);
+  fall.lineCap = "round";
+  FALL_LAYERS.forEach((layer, i) => {
+    fall.strokeStyle = `rgba(240,245,252,${layer.alpha})`;
+    fall.lineWidth = layer.width;
+    fall.beginPath();                       // ONE path for the whole layer...
+    for (const s of streakLayers[i]) {
+      fall.moveTo(s.x, s.y);                         // head (front)
+      fall.lineTo(s.x - wind * s.len, s.y - s.len);  // tail (behind, up-wind)
+    }
+    fall.stroke();                          // ...drawn in ONE call (fast)
+  });
+}
 // ===== Start =====
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 resizeSky();
 resizeRain();
+resizeFalling();
 
 // Start with a light sprinkle; the glass fills up over time.
 // (reduced-motion users see one still frame, so give them a full window)
@@ -720,13 +824,19 @@ for (let i = 0; i < startDrops; i++) {
 }
 
 if (reduceMotion) {
-  drawSky();
-  drawRain();
+  function drawStill() {
+    drawSky();
+    updateRefraction();
+    drawFalling();
+    drawRain();
+  }
+  drawStill();
+  if (landmarkImg) landmarkImg.addEventListener("load", drawStill);
   window.addEventListener("resize", () => {
     resizeSky();
     resizeRain();
-    drawSky();
-    drawRain();
+    resizeFalling();
+    drawStill();
   });
 } else {
   let resizeTimer;
@@ -735,6 +845,8 @@ if (reduceMotion) {
     resizeTimer = setTimeout(() => {
       resizeSky();
       resizeRain();
+      resizeFalling();   // NEW
+
     }, 150);
   });
   requestAnimationFrame(frame);

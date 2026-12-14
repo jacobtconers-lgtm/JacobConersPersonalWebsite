@@ -24,3 +24,27 @@ main {
   z-index: 0;
   pointer-events: none;
 }
+/* Falling rain: between the sky and the glass, slightly out of focus */
+#falling {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+  filter: blur(1px);
+}
+/* Landmark peeking up from the bottom of the window.
+   Each page sets --left, --height, --peek (and optionally --blur) on the <img>. */
+#landmark {
+  position: fixed;
+  z-index: 0;
+  pointer-events: none;
+  user-select: none;
+  left: var(--left, 50%);              /* horizontal position of its center */
+  bottom: 0;
+  height: var(--height, 75vh);         /* size, as % of screen height */
+  width: auto;
+  transform: translate(-50%, var(--peek, 45%));   /* push X% of it below the edge */
+  filter: blur(var(--blur, 2.5px)) saturate(0.8) contrast(0.9) brightness(1.05);  /* hazy, distant */
+}
