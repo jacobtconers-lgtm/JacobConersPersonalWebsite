@@ -239,8 +239,10 @@ function frame(now) {
   drawFalling();       // NEW
   spawnRain(dt);     // NEW
   updateDrops(dt);   // NEW
+  updateWipe(dt);    // NEW
   refillMist(dt);
   drawRain();
+  drawWipe();
 
   requestAnimationFrame(frame);   // schedule the next frame
 }
@@ -850,4 +852,48 @@ if (reduceMotion) {
     }, 150);
   });
   requestAnimationFrame(frame);
+}
+// ===== Squeegee: wipe the glass clean =====
+let wipeX = null;   // where the blade is; null = not wiping
+
+function startWipe() {
+  if (wipeX === null) wipeX = 0;   // ignore clicks while a wipe is already running
+}
+
+function updateWipe(dt) {
+  if (wipeX === null) return;
+  wipeX += W * 1.6 * dt;                         // crosses the screen in about 0.6s
+  drops = drops.filter(d => d.x - d.r > wipeX);  // remove drops behind the blade
+  mist.clearRect(0, 0, wipeX, H);                // clear the fog behind the blade
+  if (wipeX > W + 40) wipeX = null;              // finished
+}
+
+function drawWipe() {
+  if (wipeX === null) return;
+  // faint wet sheen trailing the blade
+  const sheen = ctx.createLinearGradient(wipeX - 120, 0, wipeX, 0);
+  sheen.addColorStop(0, "rgba(255,255,255,0)");
+  sheen.addColorStop(1, "rgba(255,255,255,0.18)");
+  ctx.fillStyle = sheen;
+  ctx.fillRect(wipeX - 120, 0, 120, H);
+  // the rubber blade
+  ctx.fillStyle = "rgba(25,32,45,0.75)";
+  ctx.fillRect(wipeX - 3, 0, 6, H);
+  ctx.fillStyle = "rgba(255,255,255,0.35)";      // thin highlight on its edge
+  ctx.fillRect(wipeX - 3, 0, 1, H);
+}
+
+// Hook up the button (only on pages that have one)
+const wipeButton = document.getElementById("wipe-btn");
+if (wipeButton) {
+  wipeButton.addEventListener("click", () => {
+    if (reduceMotion) {
+      // no animation: just clear it instantly
+      drops = [];
+      mist.clearRect(0, 0, W, H);
+      drawRain();
+    } else {
+      startWipe();
+    }
+  });
 }
