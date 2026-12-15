@@ -83,11 +83,6 @@ body {
   display: none;
 }
 
-/* Slightly lighter gold on hover */
-.main-nav a:hover {
-  background: #EDB94A;
-}
-
 /* Current page */
 .main-nav a[aria-current="page"] {
   font-weight: 700;

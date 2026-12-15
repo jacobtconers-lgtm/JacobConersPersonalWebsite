@@ -414,10 +414,10 @@ let spawnTimer = 0;
 const SHAPE_POINTS = 24;
 
 function makeShape(irregular = 1.3) {
-  const a2 = rand(0.03, 0.12), p2 = rand(0, Math.PI * 2); // oval
-  const a3 = rand(0, 0.07),    p3 = rand(0, Math.PI * 2); // triangular lumps
-  const a4 = rand(0, 0.13),    p4 = rand(0, Math.PI * 2); // squareness
-  const a5 = rand(0, 0.04),    p5 = rand(0, Math.PI * 2); // small bumps
+  const a2 = rand(0.03, 0.12) * irregular, p2 = rand(0, Math.PI * 2); // oval
+  const a3 = rand(0, 0.07) * irregular,    p3 = rand(0, Math.PI * 2); // triangular lumps
+  const a4 = rand(0, 0.13) * irregular,    p4 = rand(0, Math.PI * 2); // squareness
+  const a5 = rand(0, 0.04) * irregular,    p5 = rand(0, Math.PI * 2); // small bumps
   const sag = rand(0.02, 0.08);                            // heavier at the bottom
   const pts = [];
   for (let i = 0; i < SHAPE_POINTS; i++) {
