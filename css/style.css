@@ -83,11 +83,6 @@ body {
   display: none;
 }
 
-/* Slightly lighter gold on hover */
-.main-nav a:hover {
-  background: #EDB94A;
-}
-
 /* Current page */
 .main-nav a[aria-current="page"] {
   font-weight: 700;
@@ -188,4 +183,89 @@ html,
 body {
   height: 100%;
   overflow: hidden;      /* no scrolling, ever */
+}
+/* ===== Side tabs ===== */
+.side-tabs {
+  position: fixed;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);       /* vertically centered */
+  z-index: 5;                        /* above the rain and the intro text */
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;             /* tabs line up on the right edge */
+  gap: 0.75rem;
+}
+
+.side-tab {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 1.25rem 0.5rem 0.6rem;
+  background: var(--text-soft, #3C4B61);
+  border-left: 4px solid var(--accent, #E0A526);   /* gold edge to match the nav */
+  border-radius: 999px 0 0 999px;    /* rounded on the left, flat against the screen edge */
+  color: #fff;
+  font-family: "Lora", Georgia, serif;
+  font-weight: 600;
+  font-size: 1rem;
+  text-decoration: none;
+  white-space: nowrap;
+  box-shadow: 0 4px 16px rgba(15, 30, 51, 0.25);
+
+  /* Hidden state: slide right so only the icon shows */
+  transform: translateX(calc(100% - 3.6rem));
+  transition: transform 0.3s ease;
+  box-sizing: border-box;   /* width includes padding and border */
+  width: 13rem;             /* every tab identical, whatever its label */
+  margin: 0;
+  font: inherit;            /* buttons don't inherit fonts by default */
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+/* Pulled-out state: on hover or keyboard focus */
+.side-tab:hover,
+.side-tab:focus-visible {
+  transform: translateX(0);
+}
+
+.side-tab img {
+  width: 2.2rem;
+  height: 2.2rem;
+  object-fit: contain;
+  flex-shrink: 0;                    /* icon never squishes */
+}
+
+/* Reset default button styling so the squeegee matches the links */
+button.side-tab {
+  appearance: none;          /* remove the browser's built-in button look */
+  border-top: none;
+  border-right: none;
+  border-bottom: none;
+  cursor: pointer;
+  text-align: left;
+}
+
+.side-tab:focus-visible {
+  outline: 3px solid var(--accent, #E0A526);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .side-tab {
+    transition: none;
+  }
+}
+/* Turn black icons white */
+.icon-white {
+  filter: brightness(0) invert(1);
+}
+.side-tab img.icon-sm {
+  padding: 0.15rem;        /* shrinks the icon slightly inside its box */
+  box-sizing: border-box;
+}
+/* Shift just the resume icon a little to the right */
+.side-tab img.icon-nudge {
+  transform: translateX(2px);
 }
