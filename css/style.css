@@ -112,3 +112,80 @@ body > header {
   z-index: 10;                 /* above the page content as it scrolls underneath */
   padding-top: 1.5rem;
 }
+/* ===== Hero name ===== */
+.hero-name {
+  font-family: "Archivo", "Arial Black", sans-serif;   /* backups if Horizon fails */
+  font-weight: 900;
+  font-stretch:125%;
+  text-transform: uppercase;
+  color: var(--text, #0F1E33);
+  text-align: center;
+  font-size: clamp(2.5rem, 8vw, 6rem);   /* scales with the screen: never below 2.5rem, never above 6rem */
+  line-height: 1;
+  letter-spacing: 0.02em;
+  margin: 2.5rem 0 0.5rem;
+
+  /* soft white glow so it stays readable over the busy clouds */
+  text-shadow: 0 2px 14px rgba(255, 255, 255, 0.7);
+}
+/* ===== Tagline under the name ===== */
+.hero-tagline {
+  font-family: "Lora", Georgia, serif;
+  font-weight: 700;                              /* Lora Bold */
+  color: var(--text-soft, #3C4B61);              /* the lighter blue */
+  text-align: center;
+  font-size: clamp(1.1rem, 2.5vw, 1.75rem);      /* scales with the screen */
+  line-height: 1.3;
+  margin: 0 0 2rem;
+
+  /* same soft glow as the name, for readability over clouds */
+  text-shadow: 0 1px 10px rgba(255, 255, 255, 0.8);
+}
+
+/* The | between the two parts */
+.hero-tagline .divider {
+  margin: 0 0.4em;
+}
+@media (max-width: 600px) {
+  .hero-tagline .divider { display: none; }
+  .hero-tagline { display: flex; flex-direction: column; }
+}
+/* ===== Intro text with gold accent bar ===== */
+/* ===== Intro text: pinned to the lower-left of the screen ===== */
+.hero-intro {
+  position: fixed;                       /* placed relative to the screen itself */
+  left: clamp(1rem, 5vw, 4rem);          /* distance from the left edge */
+  bottom: clamp(2rem, 14vh, 8rem);       /* distance from the bottom edge */
+  z-index: 1;                            /* above the rain */
+  width: min(60ch, 55vw);                /* stays clear of the statue */
+  box-sizing: border-box;
+  margin: 0;
+
+  border-left: 6px solid var(--accent, #E0A526);
+  padding: 0.25rem 0 0.25rem 1rem;
+
+  font-family: "Lora", Georgia, serif;
+  font-size: clamp(1rem, 1.6vw, 1.25rem);
+  line-height: 1.6;
+  color: var(--text, #0F1E33);
+  text-shadow: 0 1px 8px rgba(255, 255, 255, 0.8);
+}
+
+/* On narrow screens, keep a margin on the right too */
+@media (max-width: 700px) {
+  .hero-intro {
+    width: auto;
+    margin-right: 1rem;
+  }
+}
+/* ===== Hero: fills the screen below the nav ===== */
+.hero {
+  min-height: calc(100svh - 5rem);   /* full screen height minus roughly the nav's height */
+  display: flex;
+  flex-direction: column;            /* name, tagline, intro stacked top to bottom */
+}
+html,
+body {
+  height: 100%;
+  overflow: hidden;      /* no scrolling, ever */
+}
