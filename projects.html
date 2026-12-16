@@ -5,34 +5,44 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Jacob Coners | Projects</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/rain.css">   
+  <link rel="stylesheet" href="css/rain.css">
 </head>
-<body>
+<body data-weather="storm">
 
+  <!-- Background layers (no landmark on this page) -->
   <canvas id="sky"></canvas>
-  <img id="landmark" src="images/statueofliberty.png" alt=""
-       style="--left: 78%; --height: 85vh; --peek: 42%;">   <!-- NEW -->
   <canvas id="falling"></canvas>
-    <canvas id="rain"></canvas>
+  <canvas id="rain"></canvas>
 
-
-    <header>
+  <header>
     <nav class="main-nav" aria-label="Main">
       <ul>
         <li><a href="aboutme.html">About Me</a></li>
-        <li><a href="index.html" >Home</a></li>
+        <li><a href="index.html">Home</a></li>
         <li><a href="projects.html" aria-current="page">Projects</a></li>
       </ul>
     </nav>
   </header>
 
-
+  <aside class="side-tabs" aria-label="Quick links">
+    <a class="side-tab" href="https://www.linkedin.com/in/jacobconers/" target="_blank" rel="noopener noreferrer">
+      <img src="images/linkedin.png" alt="" class="icon-sm">
+      <span>LinkedIn</span>
+    </a>
+    <a class="side-tab" href="files/ConersJacob Resume.pdf" target="_blank" rel="noopener">
+      <img src="images/resume.png" alt="" class="icon-white icon-sm icon-nudge">
+      <span>Resume</span>
+    </a>
+    <button class="side-tab" id="wipe-btn" type="button">
+      <img src="images/squeegee.png" alt="" class="icon-white icon-sm">
+      <span>Wipe the glass</span>
+    </button>
+  </aside>
 
   <main>
-    <h1>Projects</h1>
   </main>
 
   <script src="js/rain.js"></script>
