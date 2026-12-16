@@ -6,6 +6,7 @@
   --accent-text: #8A5A00;
   --accent: #FFE797;
   --accent-soft-text: #e0f2f4;
+  --nav-height: 5rem;    /* roughly the nav's height: used to find the middle of the space under it */
 }
 body {
   margin: 0;

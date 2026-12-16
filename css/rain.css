@@ -48,3 +48,41 @@ main {
   transform: translate(-50%, var(--peek, 45%));   /* push X% of it below the edge */
   filter: blur(var(--blur, 2.5px)) saturate(0.8) contrast(0.9) brightness(1.05);  /* hazy, distant */
 }
+/* ===== Anchored landmark (Projects page) =====
+   Puts a chosen point of the image (--anchor-x/y, % of the image)
+   at a chosen point on screen (--x/--y). */
+#landmark.anchored {
+  bottom: auto;
+  left: var(--x, 50%);
+  top: var(--y, calc(50% + var(--nav-height, 5rem) / 2));   /* middle of the space under the nav */
+  transform: translate(calc(-1 * var(--anchor-x, 50%)), calc(-1 * var(--anchor-y, 50%)));
+}
+
+/* One preset per image: anchor = center of the saucer (measured), plus a starting size */
+
+#landmark.needle-2 { --anchor-x: 39.2%; --anchor-y: 29.9%; --height: 170vh; }
+
+
+/* Temporary guide lines showing the 4 quadrants. Delete when you're done lining things up. */
+.quadrant-guides {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+.quadrant-guides::before {      /* vertical line */
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: var(--nav-height, 5rem);
+  bottom: 0;
+  border-left: 1px dashed red;
+}
+.quadrant-guides::after {       /* horizontal line */
+  content: "";
+  position: absolute;
+  top: calc(50% + var(--nav-height, 5rem) / 2);
+  left: 0;
+  right: 0;
+  border-top: 1px dashed red;
+}
