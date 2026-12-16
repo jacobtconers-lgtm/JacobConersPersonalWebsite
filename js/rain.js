@@ -711,11 +711,13 @@ const fall = fallCanvas.getContext("2d");
 const FALL_DENSITY = weather.fallDensity;   // streaks per megapixel of screen
 const WIND = weather.wind;          // sideways slant (0 = straight down)
 const GUST = weather.gust;          // how much the wind sways over time
+const STREAK_SCALE = 0.6;   // size of the background rain: 1 = original, 0.6 = 40% smaller
+const STREAK_ALPHA = 0.6;   // visibility: 1 = original, 0.6 = 40% fainter
 
 // Two depths: far streaks are short, slow, faint; near ones long, fast, brighter
 const FALL_LAYERS = [
-  { share: 0.6, speed: [700, 1000],  length: [14, 28], width: 1,   alpha: 0.35 },
-  { share: 0.4, speed: [1100, 1600], length: [30, 60], width: 1.6, alpha: 0.55 },
+    { share: 0.6, speed: [700, 1000],  length: [14 * STREAK_SCALE, 28 * STREAK_SCALE], width: 1 * STREAK_SCALE,   alpha: 0.35 * STREAK_ALPHA },  // far
+  { share: 0.4, speed: [1100, 1600], length: [30 * STREAK_SCALE, 60 * STREAK_SCALE], width: 1.6 * STREAK_SCALE, alpha: 0.55 * STREAK_ALPHA },  // near
 ];
 
 let streakLayers = [];   // one array of streaks per layer

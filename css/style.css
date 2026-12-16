@@ -7,108 +7,80 @@
   --accent: #FFE797;
   --accent-soft-text: #e0f2f4;
   --nav-height: 5rem;    /* roughly the nav's height: used to find the middle of the space under it */
+  --nav-blue: #2F5F94;
 }
 body {
   margin: 0;
   background: #9aa1a8;
   font-family: "Lora", Georgia, serif;
 }
-/* ===== Main navigation ===== */
+/* ===== Main navigation: glass pill buttons ===== */
 .main-nav {
   position: relative;
-  z-index: 1;                  /* sit above the rain canvases */
-  max-width: 1100px;
-  margin: 0 auto;
-  padding: 0 1.5rem;
+  z-index: 1;
+  padding: 0 1rem;
 }
 
 .main-nav ul {
-  display: flex;               /* boxes side by side */
-  gap: 8px;                    /* space between boxes */
+  display: flex;
+  justify-content: center;          /* buttons grouped in the middle */
+  gap: clamp(1rem, 4vw, 2.5rem);    /* space between buttons, scales with the screen */
   list-style: none;
   margin: 0;
   padding: 0;
 }
 
-/* Each box: equal share by default */
-.main-nav li {
-  flex: 1 1 0;                 /* grow 1, shrink 1, start from 0 width = truly equal */
-  min-width: 0;                /* allow shrinking below the text width */
-  transition: flex-grow 0.35s ease;
-}
-
-/* Hovered (or keyboard-focused) box grows to 50% */
-.main-nav li:hover,
-.main-nav li:focus-within {
-  flex-grow: 2;
-}
-
 .main-nav a {
-  position: relative;          /* lets the divider bars position inside the box */
   display: block;
-  padding: 0.35rem calc(5% + 0.75rem);   /* side padding grows with the box too, so text never hits the bars */
-  background: var(--accent);
-  color: var(--text);
-  font-family: "Lora", serif;
-  font-size: 1.35rem;
+    min-width: 11rem;                 /* was 8.5rem */
+  padding: 0.35rem 1.5rem;
   text-align: center;
+
+  font-family: "Lora", Georgia, serif;
+  font-weight: 600;
+  font-size: 1.15rem;
   text-decoration: none;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  transition: background-color 0.2s ease;
+  color: var(--nav-blue, #2F5F94);
+
+  /* frosted glass look */
+  background: rgba(190, 215, 240, 0.35);
+  border: 2px solid rgba(60, 110, 170, 0.55);
+  border-radius: 999px;             /* fully rounded pill */
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+
+  /* faded until hovered */
+  opacity: 0.65;
+  transition: opacity 0.25s ease, background-color 0.25s ease, border-color 0.25s ease;
 }
 
-/* Navy divider bars: width is a % of the box, so they scale with it */
-.main-nav a::before,
-.main-nav a::after {
-  content: "";                 /* pseudo-elements need this to appear */
-  position: absolute;
-  top: 0;
-  bottom: 0;                   /* full height of the box */
-  width: max(5px, 3.5%);       /* 3.5% of the box's width, never thinner than 5px */
-  background: var(--text-soft);
-}
-.main-nav a::before { left: 0; }    /* bar on the left edge */
-.main-nav a::after  { right: 0; }   /* bar on the right edge */
-
-/* Outer ends: rounded, and no bar on the outside edge */
-.main-nav li:first-child a {
-  border-radius: 999px 0 0 999px;
-}
-.main-nav li:first-child a::before {
-  display: none;
-}
-.main-nav li:last-child a {
-  border-radius: 0 999px 999px 0;
-}
-.main-nav li:last-child a::after {
-  display: none;
-}
-
-/* Current page */
-.main-nav a[aria-current="page"] {
-  font-weight: 700;
-}
-
-/* Visible outline for keyboard users (Tab key) */
+/* Hover / keyboard focus: fade up to full strength */
+.main-nav a:hover,
 .main-nav a:focus-visible {
-  outline: 3px solid var(--text);
+  opacity: 1;
+  background: rgba(190, 215, 240, 0.6);
+  border-color: rgba(40, 90, 150, 0.9);
+}
+
+/* Visible outline for keyboard users */
+.main-nav a:focus-visible {
+  outline: 3px solid var(--text, #0F1E33);
   outline-offset: 3px;
 }
 
-/* No sliding animation for people who turned off motion */
-@media (prefers-reduced-motion: reduce) {
-  .main-nav li {
-    transition: none;
+/* Small phones: let the buttons shrink so all three fit */
+@media (max-width: 480px) {
+  .main-nav a {
+    min-width: 0;
+    padding: 0.3rem 0.9rem;
+    font-size: 1rem;
   }
 }
-/* Header sticks to the top of the screen while scrolling */
-body > header {
-  position: sticky;
-  top: 0;
-  z-index: 10;                 /* above the page content as it scrolls underneath */
-  padding-top: 1.5rem;
+
+@media (prefers-reduced-motion: reduce) {
+  .main-nav a {
+    transition: none;
+  }
 }
 /* ===== Hero name ===== */
 .hero-name {
@@ -121,7 +93,7 @@ body > header {
   font-size: clamp(2.5rem, 8vw, 6rem);   /* scales with the screen: never below 2.5rem, never above 6rem */
   line-height: 1;
   letter-spacing: 0.02em;
-  margin: 2.5rem 0 0.5rem;
+    margin: clamp(1.25rem, 4vh, 2.5rem) 0 0.5rem;   /* first value = gap above your name */
 
   /* soft white glow so it stays readable over the busy clouds */
   text-shadow: 0 2px 14px rgba(255, 255, 255, 0.7);
@@ -186,6 +158,12 @@ html,
 body {
   height: 100%;
   overflow: hidden;      /* no scrolling, ever */
+}
+body > header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  padding-top: clamp(1rem, 3.5vh, 2rem);   /* gap above the nav, scales with screen height */
 }
 /* ===== Side tabs ===== */
 .side-tabs {
