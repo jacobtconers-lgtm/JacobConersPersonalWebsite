@@ -7,8 +7,9 @@
   <title>Jacob Coners | Home</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;0,700;1,400&display=swap"
-    rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/open-sauce-sans@5/400.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/open-sauce-sans@5/600.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/open-sauce-sans@5/700.css">
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/rain.css">
@@ -17,7 +18,7 @@
 <body>
 
   <canvas id="sky"></canvas>
-  <img id="landmark" src="images/statueofliberty.png" alt="" style="--left: 78%; --height: 130vh; --peek: 50%;">
+  <img id="landmark" src="images/statueofliberty.png" alt="" style="--left: 79%; --height: min(170vh, 140vw); --peek: 50%;">
   <!-- NEW -->
   <canvas id="falling"></canvas>
   <canvas id="rain"></canvas>
@@ -54,10 +55,10 @@
     <section class="hero">
       <div class="hero-content">
 
-        <h1 class="hero-name">Jacob Coners</h1>
-        <p class="hero-tagline">
-          Senior at SDSU <span class="divider" aria-hidden="true">|</span> Aspiring Cybersecurity Professional
-        </p>
+         <p class="hero-tagline">
+      Senior at SDSU <span class="divider" aria-hidden="true">|</span> Aspiring Cybersecurity Professional
+    </p>
+    <h1 class="hero-name">Jacob Coners</h1>
         <p class="hero-intro">
           Hello, welcome to my website: an experiment that became a full project.
           Ever since my first help desk job, I've been interested in IT.
@@ -68,7 +69,9 @@
       </div>
     </section>
   </main>
-
+  <footer class="site-footer">
+    <!-- footer content can go here later (copyright, links) -->
+  </footer>
   <script src="js/rain.js"></script>
 </body>
 

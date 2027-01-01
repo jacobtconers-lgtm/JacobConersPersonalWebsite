@@ -6,81 +6,74 @@
   --accent-text: #8A5A00;
   --accent: #FFE797;
   --accent-soft-text: #e0f2f4;
-  --nav-height: 5rem;    /* roughly the nav's height: used to find the middle of the space under it */
+    --nav-height: 2.6rem;    /* roughly the nav's height: used to find the middle of the space under it */
   --nav-blue: #2F5F94;
+  --body-font: "Open Sauce Sans", system-ui, sans-serif;
+  
 }
 body {
   margin: 0;
   background: #9aa1a8;
-  font-family: "Lora", Georgia, serif;
+  font-family:  var(--body-font);
 }
-/* ===== Main navigation: glass pill buttons ===== */
+/* ===== Main navigation: solid bar, no hover effects ===== */
 .main-nav {
   position: relative;
   z-index: 1;
-  padding: 0 1rem;
+  background: var(--text-soft, #3C4B61);   /* the slate bar */
 }
 
 .main-nav ul {
   display: flex;
-  justify-content: center;          /* buttons grouped in the middle */
-  gap: clamp(1rem, 4vw, 2.5rem);    /* space between buttons, scales with the screen */
-  list-style: none;
-  margin: 0;
+  max-width: 1000px;
+  margin: 0 auto;
   padding: 0;
+  list-style: none;
+}
+
+.main-nav li {
+  flex: 1;                     /* three equal sections */
+  position: relative;
+  text-align: center;
+}
+
+/* White divider between items (a drawn line, so screen readers don't read it out) */
+.main-nav li + li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  translate: 0 -50%;
+  width: 3px;
+  height: 0.9em;
+  background: #fff;
+  font-size: 1.4rem;
 }
 
 .main-nav a {
   display: block;
-    min-width: 11rem;                 /* was 8.5rem */
-  padding: 0.35rem 1.5rem;
-  text-align: center;
-
-  font-family: "Lora", Georgia, serif;
-  font-weight: 600;
-  font-size: 1.15rem;
+  padding: 0.35rem 1rem;
+  color: #fff;
   text-decoration: none;
-  color: var(--nav-blue, #2F5F94);
-
-  /* frosted glass look */
-  background: rgba(190, 215, 240, 0.35);
-  border: 2px solid rgba(60, 110, 170, 0.55);
-  border-radius: 999px;             /* fully rounded pill */
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
-
-  /* faded until hovered */
-  opacity: 0.65;
-  transition: opacity 0.25s ease, background-color 0.25s ease, border-color 0.25s ease;
+  text-transform: uppercase;
+  font-family: "Horizon", "Archivo", "Arial Black", sans-serif;   /* same as your name */
+  font-weight: 900;
+  font-stretch: 125%;
+  font-size: 1.4rem;
+  letter-spacing: 0.02em;
 }
 
-/* Hover / keyboard focus: fade up to full strength */
+/* Static: hovering or clicking changes nothing */
 .main-nav a:hover,
+.main-nav a:active {
+  color: #fff;
+  text-decoration: none;
+}
+
+/* Keyboard users still get an outline (it doesn't appear on mouse clicks) */
 .main-nav a:focus-visible {
-  opacity: 1;
-  background: rgba(190, 215, 240, 0.6);
-  border-color: rgba(40, 90, 150, 0.9);
-}
-
-/* Visible outline for keyboard users */
-.main-nav a:focus-visible {
-  outline: 3px solid var(--text, #0F1E33);
-  outline-offset: 3px;
-}
-
-/* Small phones: let the buttons shrink so all three fit */
-@media (max-width: 480px) {
-  .main-nav a {
-    min-width: 0;
-    padding: 0.3rem 0.9rem;
-    font-size: 1rem;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .main-nav a {
-    transition: none;
-  }
+  outline: 2px solid #fff;
+  outline-offset: -4px;
 }
 /* ===== Hero name ===== */
 .hero-name {
@@ -93,20 +86,20 @@ body {
   font-size: clamp(2.5rem, 8vw, 6rem);   /* scales with the screen: never below 2.5rem, never above 6rem */
   line-height: 1;
   letter-spacing: 0.02em;
-    margin: clamp(1.25rem, 4vh, 2.5rem) 0 0.5rem;   /* first value = gap above your name */
+    margin: 0 0 1rem;   /* first value = gap above your name */
 
   /* soft white glow so it stays readable over the busy clouds */
   text-shadow: 0 2px 14px rgba(255, 255, 255, 0.7);
 }
 /* ===== Tagline under the name ===== */
 .hero-tagline {
-  font-family: "Lora", Georgia, serif;
+  font-family:  var(--body-font);
   font-weight: 700;                              /* Lora Bold */
   color: var(--text-soft, #3C4B61);              /* the lighter blue */
   text-align: center;
   font-size: clamp(1.1rem, 2.5vw, 1.75rem);      /* scales with the screen */
   line-height: 1.3;
-  margin: 0 0 2rem;
+  margin: clamp(3rem, 10vh, 6.5rem) 0 0.25rem;
 
   /* same soft glow as the name, for readability over clouds */
   text-shadow: 0 1px 10px rgba(255, 255, 255, 0.8);
@@ -124,17 +117,17 @@ body {
 /* ===== Intro text: pinned to the lower-left of the screen ===== */
 .hero-intro {
   position: fixed;                       /* placed relative to the screen itself */
-  left: clamp(1rem, 5vw, 4rem);          /* distance from the left edge */
-  bottom: clamp(2rem, 14vh, 8rem);       /* distance from the bottom edge */
+   left: clamp(2rem, 11vw, 9rem);       /* further from the left edge */
+  bottom: clamp(4rem, 24vh, 12rem);       /* distance from the bottom edge */
   z-index: 1;                            /* above the rain */
-  width: min(60ch, 55vw);                /* stays clear of the statue */
+  width: min(56ch, 50vw);                /* stays clear of the statue */
   box-sizing: border-box;
   margin: 0;
 
   border-left: 6px solid var(--accent, #E0A526);
   padding: 0.25rem 0 0.25rem 1rem;
 
-  font-family: "Lora", Georgia, serif;
+  font-family:  var(--body-font);
   font-size: clamp(1rem, 1.6vw, 1.25rem);
   line-height: 1.6;
   color: var(--text, #0F1E33);
@@ -163,7 +156,7 @@ body > header {
   position: sticky;
   top: 0;
   z-index: 10;
-  padding-top: clamp(1rem, 3.5vh, 2rem);   /* gap above the nav, scales with screen height */
+  padding-top: 0;     /* was a gap above the old floating nav */
 }
 /* ===== Side tabs ===== */
 .side-tabs {
@@ -187,7 +180,7 @@ body > header {
   border-left: 4px solid var(--text, #E0A526);   /* gold edge to match the nav */
   border-radius: 999px 0 0 999px;    /* rounded on the left, flat against the screen edge */
   color: #fff;
-  font-family: "Lora", Georgia, serif;
+  font-family:  var(--body-font);
   font-weight: 600;
   font-size: 1rem;
   text-decoration: none;
@@ -249,4 +242,35 @@ button.side-tab {
 /* Shift just the resume icon a little to the right */
 .side-tab img.icon-nudge {
   transform: translateX(2px);
+}
+/* ===== Footer: white bar, slim dark line on top ===== */
+.site-footer {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  height: 5rem;
+  background: #fff;
+  border-top: 3px solid var(--text, #0F1E33);   /* the slim dark bar */
+  opacity: 0.5;
+  transition: opacity 0.25s ease;
+}
+
+.site-footer:hover {
+  opacity: 1;
+}
+/* ===== Page title (Projects, About Me) ===== */
+.page-title {
+  font-family: "Horizon", "Archivo", "Arial Black", sans-serif;   /* same as your name */
+  font-weight: 900;
+  font-stretch: 125%;
+  text-transform: uppercase;
+  text-align: center;
+  color: #EEF1F4;                                  /* light, to stand out on the dark storm */
+  font-size: clamp(2.5rem, 7vw, 5rem);             /* scales with the screen */
+  line-height: 1;
+  letter-spacing: 0.02em;
+  margin: clamp(1rem, 3vh, 2rem) 0 1rem;
+  text-shadow: 0 2px 16px rgba(15, 30, 51, 0.45);  /* soft dark glow for readability */
 }

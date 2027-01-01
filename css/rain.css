@@ -61,28 +61,3 @@ main {
 /* One preset per image: anchor = center of the saucer (measured), plus a starting size */
 
 #landmark.needle-2 { --anchor-x: 39.2%; --anchor-y: 29.9%; --height: 170vh; }
-
-
-/* Temporary guide lines showing the 4 quadrants. Delete when you're done lining things up. */
-.quadrant-guides {
-  position: fixed;
-  inset: 0;
-  z-index: 2;
-  pointer-events: none;
-}
-.quadrant-guides::before {      /* vertical line */
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: var(--nav-height, 5rem);
-  bottom: 0;
-  border-left: 1px dashed red;
-}
-.quadrant-guides::after {       /* horizontal line */
-  content: "";
-  position: absolute;
-  top: calc(50% + var(--nav-height, 5rem) / 2);
-  left: 0;
-  right: 0;
-  border-top: 1px dashed red;
-}
